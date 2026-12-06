@@ -467,3 +467,17 @@ body.gated > header, body.gated > main, body.gated > footer { visibility: hidden
 .ch-handle { font-size: 16px; font-weight: 800; color: var(--ink); word-break: break-all; }
 .ch-sub { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
 .thumb img.ch-avatar { z-index: 1; top: 36%; }
+
+/* 회차 게시·성과 한 페이지: 인사이트 · 시청 지속률 · 분석 */
+.ins-nums { grid-template-columns: repeat(3, 1fr); border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px; }
+.ins-grid { grid-template-columns: 1.3fr 1fr; margin-top: 14px; }
+@media (max-width: 900px) { .ins-grid { grid-template-columns: 1fr; } }
+.ret-chart { width: 100%; height: auto; display: block; }
+.ret-grid { stroke: var(--line); stroke-width: 1; }
+.ret-ax { font-size: 10px; fill: var(--muted); }
+.ret-legend { display: flex; gap: 14px; font-size: 12px; margin-top: 6px; }
+.ret-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.ret-drops { margin: 10px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.analysis-card dd { line-height: 1.6; }
+.pub-details { margin-top: 18px; }
+.pub-details > summary { cursor: pointer; font-weight: 700; padding: 10px 0; }

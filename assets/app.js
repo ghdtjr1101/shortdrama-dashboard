@@ -279,6 +279,22 @@ const SCHEMAS = {
       data.history = [...(item.history || []).filter((h) => h.d !== today), { d: today, v: data.stats }].slice(-60);
     },
   },
+  /* 릴스 인사이트: 매일 예약 작업(Aside)이 각 스튜디오에서 읽어 넣거나 직접 입력.
+     retention = "초:남은%" 쉼표 목록 (예: "0:100, 3:64, 10:41, 30:20") */
+  insights: {
+    col: "episodes", label: "인사이트 · 분석",
+    fields: [
+      ...PLATFORMS.flatMap((p) => [
+        { k: `insights.${p.key}.avgWatch`, n: "평균 시청(초)", t: "number", dec: true, third: true, group: p.name },
+        { k: `insights.${p.key}.completion`, n: "끝까지 본 비율(%)", t: "number", dec: true, third: true },
+        { k: `insights.${p.key}.reach`, n: "도달(계정 수)", t: "number", third: true },
+        { k: `insights.${p.key}.retention`, n: "시청 지속률 (초:남은% , 쉼표로)", t: "text", ph: "0:100, 3:64, 10:41, 30:20, 60:8" },
+      ]),
+      { k: "analysis.drop", n: "이탈 구간 분석", t: "textarea", rows: 4, group: "분석", ph: "예: 3초 안에 36%가 넘김. 8~12초 설명 컷에서 한 번 더 크게 빠짐" },
+      { k: "analysis.fix", n: "다음 화 보완점", t: "textarea", rows: 4, ph: "예: 첫 2초 안에 대사 훅, 설명 컷은 2초 이내로" },
+    ],
+    beforeSave: (data) => { data.insightsAt = todayStr(); },
+  },
   settings: {
     col: "meta", label: "연동 설정",
     fields: [
@@ -727,10 +743,15 @@ function renderEpisode(eid, sub) {
   const p = projectById(ep.projectId) || {};
   const isB = ep.track === "B";
   const pr = progress(ep);
-  sub = sub || "work";
+  /* 기본 화면 = 게시·성과 한 페이지. 대본·컷·파일은 내용이 있을 때만 탭으로 보여요 (각자 PC 폴더에서 관리) */
+  if (!sub || sub === "stats" || sub === "publish") sub = "overview";
   const cuts = ep.cuts || [];
+  const nFiles = filesIn("e", eid).length;
   const posted = PLATFORMS.filter((pl) => ep.posts?.[pl.key]).length;
-  const tabs = [["work", "진행"], ["script", "대본"], ["cuts", `컷 ${cuts.length}`], ["files", `파일 ${filesIn("e", eid).length}`], ["publish", `게시 ${posted}/${PLATFORMS.length}`], ["stats", "SNS 성과"]];
+  const tabs = [["overview", `게시·성과 ${posted}/${PLATFORMS.length}`], ["work", "진행"],
+    ...(ep.script || sub === "script" ? [["script", "대본"]] : []),
+    ...(cuts.length || sub === "cuts" ? [["cuts", `컷 ${cuts.length}`]] : []),
+    ...(nFiles || sub === "files" ? [["files", `파일 ${nFiles}`]] : [])];
   const siblings = episodesOf(ep.projectId);
   const idx = siblings.findIndex((e) => e._id === eid);
   const prev = siblings[idx - 1], next = siblings[idx + 1];
@@ -740,8 +761,7 @@ function renderEpisode(eid, sub) {
   else if (sub === "script") body = `<div class="card script-card"><div class="card-head"><h3>대본</h3>${editBtn("script", eid, ep.script ? "대본 수정" : "대본 쓰기")}</div>
       ${ep.script ? `<div class="script">${nl(ep.script)}</div>` : `<div class="muted small">아직 대본이 없어요. 장면 번호(#1)와 장소를 붙이면 컷 리스트 만들기가 쉬워요.</div>`}</div>`;
   else if (sub === "cuts") body = epCuts(ep, p);
-  else if (sub === "stats") body = epStats(ep);
-  else if (sub === "publish") body = epPublish(ep);
+  else if (sub === "overview") body = epOverview(ep);
   else if (sub === "files") body = filesPanel("e", ep, EP_CATS);
   view.innerHTML = `
     <div class="crumb">${isB ? `<a href="#b">B · ${esc(TRACKS.B.name)}</a>${p.archived ? ` <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")} (보관)</a>` : ""}` : `<a href="#a">A · 단편문학</a> <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")}</a>`} <span>›</span> ${epLabel(ep)}</div>
@@ -761,7 +781,7 @@ function renderEpisode(eid, sub) {
     </div>
     ${subtabs(`#e/${eid}`, tabs, sub)}
     <div class="subbody">${body}</div>`;
-  if (sub === "stats") maybeSyncYouTube(ep, false);
+  if (sub === "overview") maybeSyncYouTube(ep, false);
   maybeSync("e", eid);
 }
 
@@ -852,22 +872,71 @@ function sparkline(hist) {
     ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="var(--paper)" stroke="var(--accent)" stroke-width="2"/>`).join("")}
   </svg><div class="muted small spark-cap"><span>${esc(hist[0].d)}</span><span>${esc(hist.at(-1).d)}</span></div>`;
 }
-function epStats(ep) {
+/* "0:100, 3:64, 10:41" → [[0,100],[3,64],[10,41]] */
+const parseRetention = (s = "") => String(s).split(/[,\n]/).map((x) => x.trim().split(/\s*:\s*/).map(Number))
+  .filter((p) => p.length === 2 && p.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
+const fmtSec = (n) => (n == null || n === "" ? "-" : `${Number(n).toFixed(Number(n) % 1 ? 1 : 0)}초`);
+const fmtPct = (n) => (n == null || n === "" ? "-" : `${Number(n).toFixed(Number(n) % 1 ? 1 : 0)}%`);
+
+/* 플랫폼별 시청 지속률 곡선 겹쳐 그리기 + 가장 크게 빠지는 구간 표시 */
+function retentionChart(ep) {
+  const lines = PLATFORMS.map((pl) => ({ pl, pts: parseRetention(ep.insights?.[pl.key]?.retention) })).filter((l) => l.pts.length > 1);
+  if (!lines.length) return `<div class="muted small">아직 시청 지속률이 없어요. 매일 예약 작업이 각 스튜디오에서 읽어 넣거나, '인사이트·분석 입력'에 "초:남은%"로 적으면 그래프가 그려져요.</div>`;
+  const maxX = Math.max(...lines.flatMap((l) => l.pts.map((p) => p[0])), 1);
+  const W = 520, H = 220, L = 34, R = 10, T = 10, B = 26;
+  const x = (s) => L + (s / maxX) * (W - L - R), y = (v) => T + (1 - Math.min(100, v) / 100) * (H - T - B);
+  const grid = [0, 25, 50, 75, 100].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="ret-grid"/><text x="${L - 6}" y="${y(v) + 4}" class="ret-ax" text-anchor="end">${v}</text>`).join("");
+  const ticks = Array.from({ length: 6 }, (_, i) => Math.round((maxX * i) / 5)).map((s) => `<text x="${x(s)}" y="${H - 8}" class="ret-ax" text-anchor="middle">${s}초</text>`).join("");
+  const drops = [];
+  const paths = lines.map(({ pl, pts }) => {
+    /* 첫 3초 이탈(훅) + 그 뒤 초당 가장 가파르게 빠지는 구간 */
+    const at = (sec) => { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= sec) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; return va + ((vb - va) * (sec - a)) / (b - a || 1); } return pts.at(-1)[1]; };
+    const hook = Math.max(0, pts[0][1] - at(3));
+    let best = null;
+    for (let i = 1; i < pts.length; i++) {
+      const [s0, v0] = pts[i - 1], [s1, v1] = pts[i];
+      if (s1 <= 3) continue;
+      const a0 = Math.max(s0, 3), va0 = s0 < 3 ? at(3) : v0, rate = (va0 - v1) / (s1 - a0 || 1);
+      if (rate > 0 && (!best || rate > best.rate)) best = { s0: a0, s1, d: va0 - v1, v1, rate };
+    }
+    drops.push({ pl, hook, left3: at(3), best });
+    return `<polyline fill="none" stroke="${PLAT_COLOR[pl.key]}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(([s, v]) => `${x(s)},${y(v)}`).join(" ")}"/>
+      ${best && best.d >= 3 ? `<rect x="${x(best.s0)}" y="${T}" width="${Math.max(2, x(best.s1) - x(best.s0))}" height="${H - T - B}" fill="${PLAT_COLOR[pl.key]}" opacity=".08"/>` : ""}`;
+  }).join("");
+  return `<svg class="ret-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="시청 지속률">${grid}${ticks}${paths}</svg>
+    <div class="ret-legend">${lines.map(({ pl }) => `<span><span class="pdot" style="background:${PLAT_COLOR[pl.key]}"></span>${pl.name}</span>`).join("")}</div>
+    ${drops.length ? `<ul class="ret-drops">${drops.map((d) => `<li><b>${d.pl.name}</b> 첫 3초에 <b>${fmtPct(Math.round(d.hook))}p</b> 이탈${d.best && d.best.d >= 3 ? ` · 그 뒤 ${Math.round(d.best.s0)}~${d.best.s1}초에서 <b>${fmtPct(Math.round(d.best.d))}p</b> 더 빠짐 (${fmtPct(Math.round(d.best.v1))} 남음)` : ""}</li>`).join("")}</ul>` : ""}`;
+}
+
+/* 회차를 누르면 보이는 한 페이지: 게시 상태 · SNS 성과 · 인사이트 · 분석 · (접힌) 캡션 */
+function epOverview(ep) {
   const t = epTotals(ep);
   const ytKey = DB.meta.youtubeKey;
-  return `<div class="section-head"><div><p class="muted">${ep.statsAt ? `마지막 기록 ${esc(ep.statsAt)}` : "아직 기록 없음"} · 유튜브는 ${ytKey ? "링크만 넣으면 <b>자동</b>으로 갱신" : "API 키 연결 전 (가이드 탭 참고)"} · 인스타·틱톡은 3일차 숫자를 직접 입력</p></div>
-    <div class="btns">${ytKey && ep.posts?.youtube && canEdit() ? `<button class="btn" data-yt="${ep._id}">유튜브 새로고침</button>` : ""}${editBtn("stats", ep._id, "링크·숫자 입력", "primary")}</div></div>
+  const when = [ep.publishDate, ep.pub?.time].filter(Boolean).join(" ");
+  const an = ep.analysis || {};
+  return `<div class="section-head"><div><p class="muted">게시 ${when ? esc(when) : "미정"} · 숫자 ${ep.statsAt ? `${esc(ep.statsAt)} 기록` : "기록 없음"} · 인사이트 ${ep.insightsAt ? `${esc(ep.insightsAt)} 기록` : "기록 없음"} <span class="muted">(매일 오전 자동 갱신)</span></p></div>
+    <div class="btns">${ytKey && ep.posts?.youtube && canEdit() ? `<button class="btn" data-yt="${ep._id}">유튜브 새로고침</button>` : ""}${editBtn("stats", ep._id, "링크·숫자 입력")}${editBtn("insights", ep._id, "인사이트·분석 입력", "primary")}</div></div>
   <div class="kpi-row big">${METRICS.map((m) => `<div class="kpi"><div class="label">${m.name}</div><div class="value">${fmt(t[m.key])}</div></div>`).join("")}</div>
   <div class="plat-grid">${PLATFORMS.map((pl) => {
     const s = ep.stats?.[pl.key] || {};
+    const ins = ep.insights?.[pl.key] || {};
     const url = ep.posts?.[pl.key];
     return `<div class="card plat-card ${pl.cls}-b">
-      <div class="card-head"><h3><span class="pdot ${pl.cls}"></span>${pl.name}</h3>${url ? `<a class="small" href="${esc(url)}" target="_blank" rel="noopener">게시물 ↗</a>` : `<span class="muted small">링크 없음</span>`}</div>
+      <div class="card-head"><h3><span class="pdot ${pl.cls}"></span>${pl.name}</h3>${url ? `<a class="tag ok" href="${esc(url)}" target="_blank" rel="noopener">게시됨 ↗</a>` : `<span class="tag plain">아직</span>`}</div>
       <div class="plat-nums">${METRICS.map((m) => `<div><span class="muted small">${m.name}</span><b>${fmt(s[m.key])}</b></div>`).join("")}</div>
+      <div class="plat-nums ins-nums"><div><span class="muted small">평균 시청</span><b>${fmtSec(ins.avgWatch)}</b></div><div><span class="muted small">끝까지 봄</span><b>${fmtPct(ins.completion)}</b></div><div><span class="muted small">도달</span><b>${fmt(ins.reach)}</b></div></div>
     </div>`;
   }).join("")}</div>
-  ${(ep.history || []).length > 1 ? `<div class="card" style="margin-top:14px"><h3>조회수 추이</h3>${sparkline(ep.history)}</div>` : ""}`;
+  <div class="grid ins-grid">
+    <div class="card"><div class="card-head"><h3>시청 지속률</h3><span class="muted small">몇 초에서 빠져나가는지</span></div>${retentionChart(ep)}</div>
+    <div class="card analysis-card"><div class="card-head"><h3>분석 · 다음 화 보완점</h3>${editBtn("insights", ep._id, "수정")}</div>
+      ${an.drop || an.fix ? `<dl class="kv">${an.drop ? `<dt>이탈</dt><dd>${nl(an.drop)}</dd>` : ""}${an.fix ? `<dt>보완</dt><dd>${nl(an.fix)}</dd>` : ""}</dl>` : `<div class="muted small">인사이트가 쌓이면 매일 예약 작업이 이탈 구간과 다음 화 보완점을 여기에 적어요.</div>`}
+    </div>
+  </div>
+  ${(ep.history || []).length > 1 ? `<div class="card" style="margin-top:14px"><h3>조회수 추이</h3>${sparkline(ep.history)}</div>` : ""}
+  <details class="pub-details"${allPosted(ep) ? "" : " open"}><summary>캡션 · 업로드 준비</summary>${epPublish(ep)}</details>`;
 }
+const allPosted = (ep) => PLATFORMS.every((pl) => ep.posts?.[pl.key]);
 
 /* ================= 게시 준비: 원본 · 플랫폼별 캡션 복사 · 업로드 바로가기 =================
    실제 게시·예약은 사람이 각 앱이나 예약 도구에서 해요. 여기선 붙여 넣을 내용만 정리 */
@@ -1357,7 +1426,7 @@ function renderGuide() {
       <li><b>F · 파셋 기록</b>: 메인 계정용. 제작기·비하인드·시행착오·정보성 콘텐츠와 커밍순 릴스를 여기서 관리해요.</li>
       <li><b>A · 단편문학</b> (Jade): 작품 1개 = 작업실 1개. 안에 <b>원작 정리 · 편(1~3) · 캐릭터 · 배경 · 성과</b>.</li>
       <li><b>B · 3초 · 초능력 학교</b> (Ruby): 5화 시리즈. 인물·배경 시트와 기획·제작 규칙은 시리즈 전체가 같이 써요. 예전 조선 POV는 보관돼 있어요.</li>
-      <li>편/회차를 누르면 작업실: <b>진행</b>(체크리스트·파일 링크) → <b>대본</b> → <b>컷</b>(장면별 표) → <b>SNS 성과</b>.</li>
+      <li>편/회차를 누르면 <b>게시·성과</b> 한 페이지: 게시 상태, 숫자, 릴스 인사이트(평균 시청·끝까지 본 비율·시청 지속률), 이탈 분석과 다음 화 보완점, 접힌 캡션. 체크리스트는 <b>진행</b> 탭. 대본·컷·파일 탭은 내용이 있을 때만 보여요.</li>
       <li>단계는 체크리스트에서 자동으로 계산돼요. '3개 플랫폼 업로드'를 체크하면 게시됨으로 바뀌어요.</li>
     </ul>
 
@@ -1379,7 +1448,7 @@ function renderGuide() {
 
     <h3>📈 SNS 성과</h3>
     <ul>
-      <li>편 작업실 → SNS 성과 → <b>링크·숫자 입력</b>. 기록할 때마다 날짜별로 쌓여서 추이 그래프가 그려져요.</li>
+      <li>회차 → 게시·성과 → <b>링크·숫자 입력</b> / <b>인사이트·분석 입력</b>. 매일 오전 이 PC의 예약 작업이 세 스튜디오에서 숫자·인사이트를 읽어 넣고 분석을 적어요(PC가 꺼져 있던 날은 건너뜀). 기록할 때마다 날짜별로 쌓여서 추이 그래프가 그려져요.</li>
       <li><b>유튜브</b>: API 키를 연결하면 링크만 넣어도 조회·좋아요·댓글이 자동 갱신 (페이지 열 때 하루 1번).</li>
       <li><b>인스타·틱톡</b>: 자동 연동은 비즈니스 계정·개발자 앱 승인이 필요해서, 계정이 자리 잡을 때까지는 3일차 숫자를 직접 입력.</li>
       ${canEdit() ? `<li><button class="btn small" data-edit="settings:main">유튜브 API 키 설정</button> ${DB.meta.youtubeKey ? `<span class="tag ok">연결됨</span>` : `<span class="tag plain">미연결</span>`}</li>` : ""}
@@ -1408,7 +1477,7 @@ function fieldHtml(f, item) {
   else if (f.t === "color") input = `<input id="${id}" name="${f.k}" type="color" value="${esc(v || "#7c5cff")}">`;
   else {
     const type = f.t === "number" ? "number" : f.t === "date" ? "date" : f.t === "url" ? "url" : "text";
-    input = `<input id="${id}" name="${f.k}" type="${type}" ${type === "number" ? 'min="0" inputmode="numeric"' : ""} value="${esc(v ?? "")}" placeholder="${esc(f.ph || "")}" ${f.req ? "required" : ""}>`;
+    input = `<input id="${id}" name="${f.k}" type="${type}" ${type === "number" ? `min="0" ${f.dec ? 'step="any" inputmode="decimal"' : 'inputmode="numeric"'}` : ""} value="${esc(v ?? "")}" placeholder="${esc(f.ph || "")}" ${f.req ? "required" : ""}>`;
   }
   return `<label class="field ${cls}" for="${id}"><span>${esc(f.n)}${f.req ? " *" : ""}</span>${input}</label>`;
 }
@@ -1448,7 +1517,7 @@ function openEditor(key, docId, defaults = {}) {
       const el = modalForm.elements[f.k];
       let val;
       if (f.t === "checkbox") val = el.checked;
-      else if (f.t === "number" || f.num) val = el.value === "" ? (f.k.startsWith("stats.") ? 0 : null) : Number(el.value);
+      else if (f.t === "number" || f.num) val = el.value === "" ? null : Number(el.value);
       else if (f.t === "tags") val = el.value.split(",").map((s) => s.trim()).filter(Boolean);
       else val = el.value.trim();
       setPath(data, f.k, val);
