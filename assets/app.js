@@ -61,7 +61,7 @@ const PROJECT_CATS = {
 };
 const EP_CATS = [["script", "대본·콘티"], ["cuts", "컷 영상"], ["edits", "편집본"], ["final", "완성본·썸네일"]];
 const CAT_HINT = {
-  characters: "파일 이름을 캐릭터 이름으로 시작하면 시트 사진에 자동으로 붙어요 (예: 점순이_정면.jpg)",
+  characters: "파일 이름을 캐릭터 이름으로 시작하면 시트 사진에 자동으로 붙어요 (예: 장미_정면.jpg)",
   locations: "장소 이름으로 시작하면 배경 시트 사진이 돼요 (예: 관아 마당_1.jpg)",
   references: "참고 이미지·영상·캡처",
   docs: "원작 전문, 조사 자료, 문서",
@@ -246,7 +246,7 @@ const SCHEMAS = {
   },
   script: {
     col: "episodes", label: "대본",
-    fields: [{ k: "script", n: "대본", t: "textarea", rows: 20, ph: "#1 마당 / 낮\n점순: 느 집엔 이거 없지?\n나(속): ..." }],
+    fields: [{ k: "script", n: "대본", t: "textarea", rows: 20, ph: "#1 B612 / 낮\n장미: 찍지 마.\n탐험가: ..." }],
     wide: true,
   },
   publish: {
@@ -1438,7 +1438,7 @@ function renderGuide() {
 
     <h3>📁 파일은 구글 드라이브 Studio_Facet 폴더에</h3>
     <ul>
-      <li>폴더 구조는 자동으로 만들어져요: <code>Studio_Facet / A 동백꽃 / 1 캐릭터 · 2 배경 · 3 레퍼런스 · 4 원작·자료 · 1편 / 1 대본·콘티 · 2 컷 영상 · 3 편집본 · 4 완성본·썸네일</code></li>
+      <li>폴더 구조는 자동으로 만들어져요: <code>Studio_Facet / A La Petite Rose / 1 캐릭터 · 2 배경 · 3 레퍼런스 · 4 원작·자료 · 1편 / 1 대본·콘티 · 2 컷 영상 · 3 편집본 · 4 완성본·썸네일</code></li>
       <li><b>대시보드에 올리기</b>: 작품·편의 <b>파일</b> 탭에 끌어다 놓으면 드라이브 해당 폴더로 올라가고 바로 목록에 떠요.</li>
       <li><b>컴퓨터에서 넣기</b>: <b>Google Drive 데스크톱</b> 앱을 깔면 <code>G: 드라이브 › 내 드라이브 › Studio_Facet</code>이 생겨요. 여기에 넣으면 자동으로 올라가고, 대시보드를 열 때 목록이 갱신돼요. 바탕화면 바로가기를 만들어 두면 편해요.</li>
       <li><b>자동 연결</b>: 캐릭터·장소 이름으로 시작하는 사진 → 시트 사진 / 번호로 시작하는 컷 영상 → 컷 표 ▶ / 완성본 폴더의 최신 영상·이미지 → 최종 영상·썸네일</li>
@@ -1931,7 +1931,7 @@ async function makeSeries3s() {
 /* ================= 새 구조 초기 데이터 ================= */
 function seedBanner() {
   if (!canEdit() || DB.projects.length) return "";
-  return `<div class="card banner"><div><b>새 작업실 구조로 시작할까요?</b><div class="muted small">A 「동백꽃」 작품(원작 정리·캐릭터·배경·1편 컷 초안)과 B 「조선 POV」 연재(EP.01 매품팔이 가안)를 만들고, 이번 주 목표를 바뀐 역할에 맞게 바꿔요.</div></div>
+  return `<div class="card banner"><div><b>새 작업실 구조로 시작할까요?</b><div class="muted small">A 「La Petite Rose」 작품(원작 「어린왕자」·캐릭터·EP00~EP02 자리)과 B 「조선 POV」 연재(EP.01 매품팔이 가안)를 만들고, 이번 주 목표를 바뀐 역할에 맞게 바꿔요.</div></div>
     <button class="btn primary" data-seed>작업실 만들기</button></div>`;
 }
 async function seed() {
@@ -1941,45 +1941,19 @@ async function seed() {
   const nd = (c) => fs.doc(fs.collection(db, c));
   const idea = (id) => DB.ideas.find((i) => i.id === id);
 
-  /* A: 동백꽃 */
+  /* A: La Petite Rose (원작 「어린왕자」) */
   const pa = nd("projects");
   batch.set(pa, {
-    track: "A", title: "동백꽃", author: "김유정", year: 1936, authorDeath: 1937, plannedEps: 2, owner: "Jade", color: "#14a38b",
-    sourceUrl: "https://ko.wikisource.org/wiki/%EB%8F%99%EB%B0%B1%EA%BD%83", ideaId: idea("A04")?._id || null,
-    summary: "산골 마을. 소작농의 아들인 '나'(열일곱)에게 마름집 딸 점순이가 몰래 구운 감자를 내밀지만, \"느 집엔 이거 없지?\"라는 말에 자존심이 상한 '나'는 거절한다.\n그 뒤로 점순이는 자기네 큰 수탉을 '나'네 수탉과 싸움 붙이며 괴롭힌다. '나'는 닭에게 고추장까지 먹여보지만 번번이 진다.\n결국 화가 난 '나'는 점순이네 닭을 때려 죽이고, 마름집에 땅을 떼일까 겁이 나 울음을 터뜨린다. 점순이는 \"다시 안 그럴 테냐\"며 일러바치지 않겠다고 하고, 둘은 노란 동백꽃(생강나무꽃) 속으로 함께 쓰러진다.",
-    adaptation: "• 로맨틱 코미디 톤. 눈치 없는 '나'의 1인칭 속마음을 자막·보이스오버로 살리기\n• 닭싸움은 실제 닭 대신 소리·깃털·리액션 인서트로\n• 노란 동백꽃 = 생강나무꽃 (강원도 말). 빨간 동백꽃 쓰면 고증 오류!",
-    plan: "1편: 감자 거절 → 닭싸움 시작 → 고추장 작전 실패 (엔딩: 또 당하는 우리 닭, 씩 웃는 점순이)\n2편: 나무하고 내려오는 길 → 점순이네 닭을 때려 죽임 → 울음 → 동백꽃 속으로",
+    track: "A", title: "La Petite Rose", author: "앙투안 드 생텍쥐페리", year: 1943, authorDeath: 1944, owner: "Jade", color: "#14a38b",
+    summary: "", adaptation: "", plan: "",
     ...stamp,
   });
-  const chA = [
-    { name: "나", role: "주인공 · 소작인의 아들", age: "17", personality: "순박하고 눈치가 하나도 없음. 점순이 마음을 끝까지 모름", speech: "투박한 강원도 말투\n\"난 감자 안 먹는다. 너나 먹어라\"", look: "베 바지저고리, 지게" },
-    { name: "점순이", role: "마름집 딸", age: "17", personality: "당차고 적극적. 좋아하는 마음을 괴롭힘으로 표현", speech: "툭 던지는 말투\n\"느 집엔 이거 없지?\"", look: "댕기머리, 치마저고리" },
-    { name: "수탉 두 마리", role: "점순이네 큰 수탉 vs 우리 작은 수탉", notes: "실제 닭 섭외 X. 소리·그림자·깃털·리액션 컷으로 대체" },
-  ];
-  chA.forEach((c) => batch.set(nd("characters"), { projectId: pa.id, track: "A", ...c, ...stamp }));
-  const locA = [
-    { name: "우리 집 울타리 앞 마당", time: "봄, 낮", desc: "점순이가 감자를 내미는 곳. 닭싸움이 벌어지는 곳", shootAt: "시골 담장·흙마당 (민속촌, 시골집)", props: "구운 감자, 고추장 종지, 바구니" },
-    { name: "산기슭 동백꽃 덤불", time: "3월 말~4월 초 (생강나무 개화기)", desc: "엔딩. 노란 꽃 속으로 둘이 쓰러지는 곳", shootAt: "생강나무 군락이 있는 야산", props: "지게, 나뭇짐", notes: "개화기 놓치면 노란 조화로 대체" },
-    { name: "산길", time: "봄, 오후", desc: "나무하고 내려오는 길", shootAt: "동네 뒷산 오솔길" },
-  ];
-  locA.forEach((l) => batch.set(nd("locations"), { projectId: pa.id, track: "A", ...l, ...stamp }));
-  batch.set(nd("episodes"), {
-    projectId: pa.id, track: "A", no: 1, title: "감자 거절했을 뿐인데", owner: "Jade", checklist: { read: true, split: true },
-    hook: "감자 거절했을 뿐인데, 걔가 우리 닭을 패기 시작했다", logline: "감자를 거절한 다음 날부터 점순이의 닭싸움 공격이 시작된다. 고추장 작전도 실패.",
-    cuts: [
-      { scene: "#1 인트로", loc: "마당", who: "점순, 나", action: "점순이 치마폭에서 감자를 꺼내 내민다", line: "점순: \"느 집엔 이거 없지?\"", shot: "투샷", sec: 4 },
-      { scene: "", loc: "마당", who: "나", action: "자존심 상한 얼굴, 고개 홱", line: "나(속): 뭐? 우리 집엔 없다고?", shot: "클로즈업", sec: 3 },
-      { scene: "", loc: "마당", who: "나", action: "감자를 손으로 밀어낸다", line: "나: \"난 감자 안 먹는다. 너나 먹어라\"", shot: "손 인서트", sec: 3 },
-      { scene: "", loc: "마당", who: "점순", action: "얼굴이 빨개지고 눈물 그렁, 홱 돌아섬", line: "", shot: "클로즈업", sec: 3 },
-      { scene: "#2 며칠 뒤", loc: "울타리", who: "나", action: "닭 비명에 달려 나감. 우리 닭이 쪼이고 있다", line: "효과음: 닭싸움", shot: "핸드헬드", sec: 5 },
-      { scene: "", loc: "울타리 너머", who: "점순", action: "태연하게 구경하며 호드기를 분다", line: "나(속): 저게 일부러…!", shot: "와이드", sec: 4 },
-      { scene: "#3 작전", loc: "부엌", who: "나", action: "고추장 종지를 몰래 챙김", line: "나: \"너도 이거 먹고 힘 좀 내라\"", shot: "인서트", sec: 4 },
-      { scene: "", loc: "마당", who: "나", action: "의기양양 → 또 짐. 망연자실", line: "자막: 고추장 작전, 실패", shot: "미디엄", sec: 4 },
-      { scene: "#4 엔딩", loc: "마당", who: "점순", action: "카메라를 보고 씩 웃는다", line: "자막: 2편에 계속", shot: "클로즈업", sec: 2 },
-    ],
-    ...stamp,
-  });
-  batch.set(nd("episodes"), { projectId: pa.id, track: "A", no: 2, title: "동백꽃 속으로", owner: "Jade", checklist: {}, hook: "", logline: "점순이네 닭을 죽여버린 나, 그리고 노란 동백꽃.", ...stamp });
+  ["장미", "왕자", "탐험가"].forEach((name) => batch.set(nd("characters"), { projectId: pa.id, track: "A", name, ...stamp }));
+  [
+    { no: 0, title: "" },
+    { no: 1, title: "" },
+    { no: 2, title: "탐험가" },
+  ].forEach((e) => batch.set(nd("episodes"), { projectId: pa.id, track: "A", owner: "Jade", checklist: {}, hook: "", logline: "", ...e, ...stamp }));
 
   /* B: 조선 POV */
   const pb = nd("projects");
@@ -2008,7 +1982,7 @@ async function seed() {
   setStatus("A04", "제작중"); setStatus("B02", "제작중"); setStatus("A01", "후보"); setStatus("A02", "후보");
   DB.goals.forEach((g) => batch.delete(fs.doc(db, "goals", g._id)));
   [
-    { text: "「동백꽃」 1편 완성", track: "A" },
+    { text: "「La Petite Rose」 EP02 완성", track: "A" },
     { text: "조선 POV EP.01 완성", track: "B" },
     { text: "구글 드라이브 공유 폴더 만들고 대시보드에 링크 넣기", track: "" },
     { text: "인스타·틱톡·유튜브 업로드 방법 정하기", track: "" },
