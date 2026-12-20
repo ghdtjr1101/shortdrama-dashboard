@@ -93,16 +93,16 @@
     {
       "id": "A04",
       "series": "A",
-      "title": "동백꽃",
-      "source": "김유정, 1936",
-      "authorDeath": 1937,
+      "title": "La Petite Rose",
+      "source": "생텍쥐페리 「어린왕자」, 1943",
+      "authorDeath": 1944,
       "copyright": "OK",
-      "hook": "감자 거절했을 뿐인데, 걔가 우리 닭을 패기 시작했다",
-      "episodes": "2편",
-      "cast": "2인",
-      "difficulty": 2,
-      "status": "후보",
-      "notes": "닭싸움은 소리·리액션 위주로 처리. 로맨틱 코미디 톤."
+      "hook": "",
+      "episodes": "",
+      "cast": "",
+      "difficulty": 0,
+      "status": "제작중",
+      "notes": "EP00·EP01 완성, EP02 「탐험가」 제작 중"
     },
     {
       "id": "A05",
