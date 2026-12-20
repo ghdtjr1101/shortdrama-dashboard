@@ -17,9 +17,9 @@ const METRICS = [
   { key: "saves", name: "저장" },
 ];
 
-/* 두 트랙: A = Jade, B = Ruby (+ F = 파셋 기록) */
+/* 두 트랙: A = Jade (La Petite Rose. 예전엔 한국 단편문학 각색), B = Ruby (+ F = 파셋 기록) */
 const TRACKS = {
-  A: { key: "A", name: "단편문학 드라마", owner: "Jade", unit: "편", desc: "저작권 만료 근현대 단편을 한 작품당 1~3편으로", projectWord: "작품", charWord: "캐릭터", locWord: "배경" },
+  A: { key: "A", name: "La Petite Rose", short: "La Petite Rose", owner: "Jade", unit: "화", desc: "「어린왕자」의 장미가 주인공인 AI 숏드라마 시리즈", projectWord: "작품", charWord: "캐릭터", locWord: "배경" },
   B: { key: "B", name: "3초 · 초능력 학교", short: "3초", owner: "Ruby", unit: "화", desc: "3초를 되감는 하린과, 되감기가 통하지 않는 세호. 5화 AI 숏드라마", projectWord: "시리즈", charWord: "인물", locWord: "배경" },
 };
 /* B는 원래 '조선 POV'였어요. 그 데이터는 지우지 않고 archived: true 로 보관해요 */
@@ -27,11 +27,11 @@ const TRACKS = {
 /* 회차별 제작 체크리스트 (그룹 = 단계) */
 const STEPS = {
   A: [
-    { g: "기획", items: [["read", "원작 정독·장면 발췌"], ["split", "이번 편 범위 정하기"], ["hook", "첫 3초 훅"]] },
-    { g: "대본", items: [["draft", "대본 초고"], ["final", "대본 확정 (60~90초)"]] },
-    { g: "준비", items: [["cast", "캐릭터·배역 확정"], ["loc", "촬영 장소 확정"], ["cuts", "컷 리스트 완성"], ["props", "의상·소품 준비"]] },
-    { g: "촬영", items: [["shoot", "촬영"], ["backup", "원본 드라이브 업로드"]] },
-    { g: "편집", items: [["rough", "가편집"], ["sub", "자막·효과음·음악"], ["thumb", "썸네일·커버"]] },
+    { g: "기획", items: [["read", "원작 장면·상징 확인"], ["plan", "기획안 · 큐시트"], ["hook", "첫 3초 훅"]] },
+    { g: "대본", items: [["draft", "시나리오·일기 카드 초고"], ["final", "시나리오 확정"]] },
+    { g: "준비", items: [["sheets", "캐릭터 시트"], ["loc", "배경 참조 이미지"], ["props", "소품 참조 이미지"], ["prompts", "키프레임·영상 프롬프트"]] },
+    { g: "생성", items: [["blocks", "키프레임·영상 생성"], ["backup", "원본 드라이브 업로드"]] },
+    { g: "편집", items: [["rough", "가편집"], ["sub", "카드·자막·효과음·음악"], ["thumb", "썸네일·커버"]] },
     { g: "게시", items: [["caption", "캡션·해시태그"], ["upload", "3개 플랫폼 업로드"], ["d3", "3일차 성과 기록"]] },
   ],
   /* B · 3초: 힉스필드로 블록 영상을 뽑아 편집하는 AI 제작 흐름 */
@@ -76,7 +76,7 @@ const catFolderName = (cats, k) => { const i = cats.findIndex(([x]) => x === k);
 const FACET_KINDS = ["커밍순·공지", "제작기", "비하인드", "시행착오", "정보·팁", "둘이 수다"];
 const FACET_STATUS = ["아이디어", "제작중", "게시됨"];
 const STATUS_ORDER = ["제작중", "후보", "아이디어", "게시됨", "보류"];
-const SERIES_OPTS = [["A", "A · 단편문학 드라마"], ["B", "B · Ruby (3초 · 초능력 학교)"]];
+const SERIES_OPTS = [["A", "A · La Petite Rose"], ["B", "B · Ruby (3초 · 초능력 학교)"]];
 /* C(문장 하나 드라마)는 정리됨. 예전 C 아이디어는 지우지 않고 '보관'으로만 보여요 */
 const SERIES_OLD = [["C", "C · 보관 (문장 하나)"]];
 const seriesOpts = (it) => (it?.series === "C" ? [...SERIES_OPTS, ...SERIES_OLD] : SERIES_OPTS);
@@ -113,7 +113,7 @@ const SCHEMAS = {
       { k: "url", n: "영상/계정 링크 (붙여 넣으면 계정·제목 자동)", t: "url", req: true },
       { k: "account", n: "계정 이름 (비우면 자동)", t: "text", ph: "@account", half: true },
       { k: "platform", n: "플랫폼", t: "select", opts: [["", "자동 인식"], ["instagram", "인스타"], ["tiktok", "틱톡"], ["youtube", "유튜브"], ["etc", "기타"]], half: true },
-      { k: "track", n: "어느 트랙 참고용?", t: "select", opts: [["", "공통"], ["F", "F · 파셋 기록"], ["A", "A · 단편문학"], ["B", "B · 3초"]], half: true },
+      { k: "track", n: "어느 트랙 참고용?", t: "select", opts: [["", "공통"], ["F", "F · 파셋 기록"], ["A", "A · La Petite Rose"], ["B", "B · 3초"]], half: true },
       { k: "title", n: "영상 제목 (비우면 자동)", t: "text", half: true },
       { k: "why", n: "왜 참고? (훔칠 포인트)", t: "textarea" },
       { k: "memo", n: "메모", t: "textarea", rows: 4 },
@@ -130,7 +130,7 @@ const SCHEMAS = {
       { k: "title", n: "제목", t: "text", req: true, ph: "예: 커밍순 릴스 — 패치워크 시" },
       { k: "kind", n: "종류", t: "select", opts: FACET_KINDS, half: true },
       { k: "status", n: "상태", t: "select", opts: FACET_STATUS, half: true },
-      { k: "track", n: "어느 프로젝트 이야기?", t: "select", opts: [["", "공통 · 파셋"], ["A", "A · Jade 단편문학"], ["B", "B · Ruby 3초"]], half: true },
+      { k: "track", n: "어느 프로젝트 이야기?", t: "select", opts: [["", "공통 · 파셋"], ["A", "A · Jade La Petite Rose"], ["B", "B · Ruby 3초"]], half: true },
       { k: "date", n: "게시(예정)일", t: "date", half: true },
       { k: "hook", n: "훅 (첫 3초)", t: "textarea" },
       { k: "memo", n: "내용 · 기록할 시행착오", t: "textarea", rows: 4 },
@@ -171,7 +171,7 @@ const SCHEMAS = {
       { k: "owner", n: "담당", t: "text", third: true },
       { k: "year", n: "발표연도", t: "number", third: true },
       { k: "authorDeath", n: "작가 사망연도", t: "number", third: true },
-      { k: "plannedEps", n: "총 몇 편?", t: "select", opts: [["1", "1편"], ["2", "2편"], ["3", "3편"]], num: true, third: true },
+      { k: "plannedEps", n: "총 몇 화?", t: "number", third: true },
       { k: "sourceUrl", n: "원작 전문 링크", t: "url", half: true },
       { k: "folder", n: "구글 드라이브 폴더", t: "url", half: true },
       { k: "cover", n: "표지 이미지 주소 (드라이브 링크 OK)", t: "url", half: true },
@@ -185,12 +185,12 @@ const SCHEMAS = {
   },
   episode: {
     col: "episodes",
-    label: (it) => (it.track === "B" ? "회차" : "편"),
+    label: () => "회차",
     fields: (it) => {
       const chars = DB.characters.filter((c) => c.projectId === it.projectId);
       const base = [
-        { k: "no", n: it.track === "B" ? "회차 번호" : "몇 편?", t: "number", third: true, req: true },
-        { k: "title", n: "제목", t: "text", req: true, ph: "부제 (예: 감자 거절했을 뿐인데)", third2: true },
+        { k: "no", n: "회차 번호", t: "number", third: true, req: true },
+        { k: "title", n: "제목", t: "text", req: true, ph: "부제 (예: 회피형 장미)", third2: true },
       ];
       if (it.track === "B") base.push({ k: "persona", n: "중심 인물", t: "select", opts: [["", "(선택)"], ...chars.map((c) => [c._id, c.name])], half: true });
       base.push(
@@ -255,7 +255,7 @@ const SCHEMAS = {
       { k: "publishDate", n: "게시일", t: "date", half: true },
       { k: "pub.time", n: "게시 시간", t: "text", ph: "예: 19:00", half: true },
       { k: "pub.caption", n: "공통 캡션", t: "textarea", rows: 4, ph: "세 플랫폼에 같이 쓸 본문" },
-      { k: "pub.tags", n: "해시태그", t: "text", ph: "#숏드라마 #AI드라마 #단편문학" },
+      { k: "pub.tags", n: "해시태그", t: "text", ph: "#숏드라마 #AI드라마 #어린왕자" },
       { k: "pub.instagram", n: "인스타 캡션 (비우면 공통 캡션)", t: "textarea", rows: 3, group: "플랫폼별로 다르게 쓸 때만" },
       { k: "pub.tiktok", n: "틱톡 캡션 (비우면 공통 캡션)", t: "textarea", rows: 3 },
       { k: "pub.ytTitle", n: "유튜브 제목 (비우면 편 제목 · 100자 이내)", t: "text" },
@@ -382,7 +382,7 @@ const episodesOf = (pid) => DB.episodes.filter((e) => e.projectId === pid).sort(
 const charsOf = (pid) => DB.characters.filter((c) => c.projectId === pid);
 const locsOf = (pid) => DB.locations.filter((c) => c.projectId === pid);
 const projectById = (id) => DB.projects.find((p) => p._id === id);
-const epLabel = (ep) => (ep.track === "B" ? `EP.${String(ep.no || 0).padStart(2, "0")}` : `${ep.no || "?"}편`);
+const epLabel = (ep) => `EP.${String(ep.no || 0).padStart(2, "0")}`;
 const trackEpisodes = (tr) => DB.episodes.filter((e) => e.track === tr && !isArchivedEp(e));
 /* 예전 기본색(A 핑크 · B 그린)은 새 브랜드색(Jade 그린 · Ruby 레드)으로 바꿔 보여줘요 */
 const OLD_COLORS = { "#f0607a": "#14a38b", "#14a38b": "#e0344f" };
@@ -440,8 +440,8 @@ function trackPanel(tr) {
   const link = tr === "A" ? "#a" : "#b";
   const latest = [...posted].sort((a, b) => (b.publishDate || "").localeCompare(a.publishDate || ""))[0];
   let cur = latest
-    ? `<a class="tp-current" href="#e/${latest._id}"><div class="tp-kicker">최근 게시 · ${esc(projectById(latest.projectId)?.title || "")} ${epLabel(latest)}</div><div class="tp-title">${esc(latest.title || "")}</div><div class="tp-row">${stageChip("게시")}<span class="muted">조회 <b>${fmt(epTotals(latest).views)}</b> · 좋아요 ${fmt(epTotals(latest).likes)}</span></div><div class="muted small" style="margin-top:8px">진행 중인 ${tr === "A" ? "편이" : "회차가"} 없어요. 다음 걸 시작해볼까요?</div></a>`
-    : `<div class="tp-empty">진행 중인 ${tr === "A" ? "편이" : "회차가"} 없어요.</div>`;
+    ? `<a class="tp-current" href="#e/${latest._id}"><div class="tp-kicker">최근 게시 · ${esc(projectById(latest.projectId)?.title || "")} ${epLabel(latest)}</div><div class="tp-title">${esc(latest.title || "")}</div><div class="tp-row">${stageChip("게시")}<span class="muted">조회 <b>${fmt(epTotals(latest).views)}</b> · 좋아요 ${fmt(epTotals(latest).likes)}</span></div><div class="muted small" style="margin-top:8px">진행 중인 회차가 없어요. 다음 걸 시작해볼까요?</div></a>`
+    : `<div class="tp-empty">진행 중인 회차가 없어요.</div>`;
   if (current) {
     const p = projectById(current.projectId);
     const pr = progress(current);
@@ -461,11 +461,11 @@ function trackPanel(tr) {
     ${cur}
     <div class="tp-stats">
       <div><b>${projs.length}</b><span>${T.projectWord}</span></div>
-      <div><b>${eps.length}</b><span>${tr === "A" ? "편" : "회차"}</span></div>
+      <div><b>${eps.length}</b><span>회차</span></div>
       <div><b>${posted.length}</b><span>게시</span></div>
       <div><b>${fmt(tot.all.views)}</b><span>총 조회</span></div>
     </div>
-    <a class="btn ${tr === "A" ? "a" : "b"} block" href="${link}">${tr === "A" ? "단편문학 작업실" : `${TRACKS.B.short} 작업실`} 열기 →</a>
+    <a class="btn ${tr === "A" ? "a" : "b"} block" href="${link}">${TRACKS[tr].short} 작업실 열기 →</a>
   </section>`;
 }
 
@@ -484,7 +484,7 @@ function renderHome() {
       <div>
         <div class="hero-kicker">${d.getMonth() + 1}월 ${d.getDate()}일 · Studio_Facet</div>
         <h2 class="hero-title">오늘도 한 컷씩.</h2>
-        <p class="muted">Jade는 한국 단편문학, Ruby는 초능력 학교 「3초」. 만드는 과정은 전부 파셋에 기록해요.</p>
+        <p class="muted">Jade는 「어린왕자」의 장미 이야기 「La Petite Rose」, Ruby는 초능력 학교 「3초」. 만드는 과정은 전부 파셋에 기록해요.</p>
       </div>
       <div class="hero-goal">
         <div class="ring" style="--p:${pct}"><span>${pct}%</span></div>
@@ -514,7 +514,7 @@ function renderHome() {
 
     ${posted.length ? `<div class="section-head" style="margin-top:28px"><div><h2>최근 게시</h2></div></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>편</th><th>게시일</th>${METRICS.map((m) => `<th class="num">${m.name}</th>`).join("")}</tr></thead>
+      <thead><tr><th>회차</th><th>게시일</th>${METRICS.map((m) => `<th class="num">${m.name}</th>`).join("")}</tr></thead>
       <tbody>${posted.slice(0, 8).map((ep) => { const t = epTotals(ep); const p = projectById(ep.projectId); return `<tr class="link-row" data-go="#e/${ep._id}">
         <td><span class="tbadge mini t-${ep.track}">${ep.track}</span> <b>${esc(p?.title || "")} ${epLabel(ep)}</b> <span class="muted">${esc(ep.title || "")}</span></td>
         <td class="muted">${esc(ep.publishDate || "-")}</td>
@@ -529,21 +529,20 @@ function epDots(pid, planned) {
   const n = Math.max(planned || 0, eps.length);
   return Array.from({ length: n }, (_, i) => {
     const ep = eps[i];
-    if (!ep) return `<span class="epdot" title="${i + 1}편 미생성">${i + 1}</span>`;
+    if (!ep) return `<span class="epdot" title="${i + 1}번째 회차 미생성">${i + 1}</span>`;
     const pr = progress(ep);
-    return `<span class="epdot ${pr.posted ? "posted" : pr.pct > 0 ? "doing" : ""}" style="--pct:${pr.pct}" title="${i + 1}편 · ${pr.stage} ${pr.pct}%">${ep.no || i + 1}</span>`;
+    return `<span class="epdot ${pr.posted ? "posted" : pr.pct > 0 ? "doing" : ""}" style="--pct:${pr.pct}" title="${epLabel(ep)} · ${pr.stage} ${pr.pct}%">${ep.no ?? i + 1}</span>`;
   }).join("");
 }
 
 function renderTrackA() {
   const projs = projectsOf("A");
-  const candidates = DB.ideas.filter((i) => i.series === "A" && i.status === "후보" && !DB.projects.some((p) => p.ideaId === i._id));
   view.innerHTML = `
     ${seedBanner()}
     <div class="track-hero t-A">
       <span class="tbadge big">A</span>
-      <div><h2>단편문학 드라마</h2><p class="muted">한 작품을 1~3편으로. 작품마다 원작 정리 · 캐릭터 · 배경 · 편별 컷과 성과를 따로 관리해요.</p></div>
-      ${newBtn("project", "새 작품", { track: "A", owner: TRACKS.A.owner, plannedEps: 2 }, "a")}
+      <div><h2>${esc(TRACKS.A.name)}</h2><p class="muted">${esc(TRACKS.A.desc)}. 원작 정리 · 캐릭터 · 배경 · 회차별 컷과 성과를 관리해요.</p></div>
+      ${newBtn("project", "새 작품", { track: "A", owner: TRACKS.A.owner }, "a")}
     </div>
     ${projs.length ? `<div class="story-grid">${projs.map((p) => {
       const eps = episodesOf(p._id);
@@ -557,12 +556,7 @@ function renderTrackA() {
           <div class="story-meta"><span>캐릭터 ${charsOf(p._id).length}</span><span>배경 ${locsOf(p._id).length}</span><span>조회 ${fmt(tot.all.views)}</span></div>
         </div>
       </a>`;
-    }).join("")}</div>` : `<div class="empty"><b>아직 작품이 없어요</b>${canEdit() ? "+ 새 작품 버튼이나 아래 후보에서 시작해요." : ""}</div>`}
-    ${candidates.length ? `<div class="section-head" style="margin-top:30px"><div><h2>다음 작품 후보</h2><p class="muted">아이디어 시트에서 '후보'인 A 작품</p></div></div>
-      <div class="cand-list">${candidates.map((i) => `<div class="cand">
-        <div><b>${esc(i.title)}</b> <span class="muted small">${esc(i.source || "")}</span><div class="muted small">“${esc(i.hook || "")}”</div></div>
-        ${canEdit() ? `<button class="btn small a" data-start="${i._id}">작품으로 시작</button>` : ""}
-      </div>`).join("")}</div>` : ""}
+    }).join("")}</div>` : `<div class="empty"><b>아직 작품이 없어요</b>${canEdit() ? "+ 새 작품 버튼으로 시작해요." : ""}</div>`}
   `;
 }
 
@@ -582,9 +576,9 @@ function renderProject(pid, sub) {
   sub = sub || (isB ? "episodes" : "overview");
   const tabs = isB
     ? [["episodes", `회차 ${eps.length}`], ["characters", `${T.charWord} ${chars.length}`], ["locations", `${T.locWord} ${locs.length}`], ["files", `파일 ${filesIn("p", pid).length}`], ["overview", "기획·제작 규칙"], ["stats", "성과"]]
-    : [["overview", "원작 정리"], ["episodes", `편 ${eps.length}/${p.plannedEps || "?"}`], ["characters", `캐릭터 ${chars.length}`], ["locations", `배경 ${locs.length}`], ["files", `파일 ${filesIn("p", pid).length}`], ["stats", "성과"]];
+    : [["overview", "원작 정리"], ["episodes", `회차 ${eps.length}/${p.plannedEps || "?"}`], ["characters", `캐릭터 ${chars.length}`], ["locations", `배경 ${locs.length}`], ["files", `파일 ${filesIn("p", pid).length}`], ["stats", "성과"]];
   const others = isB ? [...projectsOf("B"), ...archivedOf("B")].filter((x) => x._id !== pid) : [];
-  const crumb = isB ? `<a href="#b">B · ${esc(TRACKS.B.name)}</a>${p.archived ? ` <span>›</span> ${esc(p.title)} (보관)` : ""}` : `<a href="#a">A · 단편문학</a> <span>›</span> ${esc(p.title)}`;
+  const crumb = isB ? `<a href="#b">B · ${esc(TRACKS.B.name)}</a>${p.archived ? ` <span>›</span> ${esc(p.title)} (보관)` : ""}` : `<a href="#a">A · ${esc(TRACKS.A.name)}</a> <span>›</span> ${esc(p.title)}`;
   let body = "";
   if (sub === "overview") body = isB ? projectOverviewB(p) : projectOverviewA(p);
   else if (sub === "episodes") body = episodeList(p, eps, chars);
@@ -626,7 +620,7 @@ function projectOverviewA(p) {
       ${infoCard("각색 방향·톤", p.adaptation, "어떤 톤으로 바꿀지 적어두세요.")}
     </div>
     <div class="stack">
-      ${infoCard("회차 구성 계획", p.plan, "몇 편으로, 어디서 끊을지 적어두세요.")}
+      ${infoCard("회차 구성 계획", p.plan, "몇 화로, 어디서 끊을지 적어두세요.")}
       <div class="card"><h3>작업 흐름</h3>
         <ol class="flow">
           <li><a href="#p/${p._id}/overview">원작 정리</a> — 줄거리·톤·회차 나누기</li>
@@ -675,11 +669,11 @@ function episodeList(p, eps, chars) {
   if (isB && state.persona !== "all") list = eps.filter((e) => e.persona === state.persona);
   const chips = isB && chars.length ? `<div class="chips" style="margin-bottom:12px">${[["all", "전체 인물"], ...chars.map((c) => [c._id, c.name])].map(([k, n]) => `<button class="chip ${state.persona === k ? "on" : ""}" data-persona="${k}">${esc(n)}</button>`).join("")}</div>` : "";
   const planned = !isB && p.plannedEps && eps.length < p.plannedEps;
-  return `<div class="section-head"><div><p class="muted">${isB ? `${p.plannedEps ? `총 ${p.plannedEps}화 계획 · ` : ""}회차를 누르면 그 화 작업실로 들어가요. 대본·컷·게시·성과까지 회차 안에서 관리해요.` : `총 ${p.plannedEps || "?"}편 계획 · 편을 누르면 그 편 작업실로 들어가요.`}</p></div>
-    ${newBtn("episode", isB ? `EP.${String(nextNo).padStart(2, "0")} 추가` : `${nextNo}편 추가`, { projectId: p._id, track: p.track, no: nextNo, owner: p.owner || TRACKS[p.track].owner, checklist: {} }, p.track === "A" ? "a" : "b")}</div>
+  return `<div class="section-head"><div><p class="muted">${isB ? `${p.plannedEps ? `총 ${p.plannedEps}화 계획 · ` : ""}회차를 누르면 그 화 작업실로 들어가요. 대본·컷·게시·성과까지 회차 안에서 관리해요.` : `총 ${p.plannedEps || "?"}화 계획 · 회차를 누르면 그 화 작업실로 들어가요.`}</p></div>
+    ${newBtn("episode", `EP.${String(nextNo).padStart(2, "0")} 추가`, { projectId: p._id, track: p.track, no: nextNo, owner: p.owner || TRACKS[p.track].owner, checklist: {} }, p.track === "A" ? "a" : "b")}</div>
     ${chips}
-    ${list.length ? `<div class="ep-grid">${(isB && p.archived ? [...list].reverse() : list).map((e) => episodeCard(e, p)).join("")}</div>` : `<div class="empty"><b>아직 ${isB ? "회차가" : "편이"} 없어요</b></div>`}
-    ${planned ? `<div class="muted small" style="margin-top:10px">계획 ${p.plannedEps}편 중 ${eps.length}편 생성됨</div>` : ""}`;
+    ${list.length ? `<div class="ep-grid">${(isB && p.archived ? [...list].reverse() : list).map((e) => episodeCard(e, p)).join("")}</div>` : `<div class="empty"><b>아직 회차가 없어요</b></div>`}
+    ${planned ? `<div class="muted small" style="margin-top:10px">계획 ${p.plannedEps}화 중 ${eps.length}화 생성됨</div>` : ""}`;
 }
 
 function avatar(name, img) {
@@ -724,10 +718,10 @@ function locGallery(p, locs) {
 function statsTable(p, eps) {
   const posted = eps.filter((e) => progress(e).posted || Object.keys(e.stats || {}).length);
   const tot = sumTotals(posted);
-  if (!posted.length) return `<div class="empty"><b>아직 게시한 ${p.track === "B" ? "회차가" : "편이"} 없어요</b>편 작업실 → 성과 탭에서 링크와 숫자를 넣으면 여기서 모아 봐요.</div>`;
+  if (!posted.length) return `<div class="empty"><b>아직 게시한 회차가 없어요</b>회차 작업실 → 성과 탭에서 링크와 숫자를 넣으면 여기서 모아 봐요.</div>`;
   return `<div class="kpi-row big">${METRICS.map((m) => `<div class="kpi"><div class="label">총 ${m.name}</div><div class="value">${fmt(tot.all[m.key])}</div></div>`).join("")}</div>
   <div class="table-wrap" style="margin-top:14px"><table>
-    <thead><tr><th>${p.track === "B" ? "회차" : "편"}</th>${PLATFORMS.map((pl) => `<th class="num">${pl.name} 조회</th>`).join("")}${METRICS.map((m) => `<th class="num">합계 ${m.name}</th>`).join("")}<th>기록일</th></tr></thead>
+    <thead><tr><th>회차</th>${PLATFORMS.map((pl) => `<th class="num">${pl.name} 조회</th>`).join("")}${METRICS.map((m) => `<th class="num">합계 ${m.name}</th>`).join("")}<th>기록일</th></tr></thead>
     <tbody>${posted.map((ep) => { const t = epTotals(ep); return `<tr class="link-row" data-go="#e/${ep._id}/stats">
       <td><b>${epLabel(ep)}</b> <span class="muted">${esc(ep.title || "")}</span></td>
       ${PLATFORMS.map((pl) => `<td class="num">${fmt(ep.stats?.[pl.key]?.views)}</td>`).join("")}
@@ -764,7 +758,7 @@ function renderEpisode(eid, sub) {
   else if (sub === "overview") body = epOverview(ep);
   else if (sub === "files") body = filesPanel("e", ep, EP_CATS);
   view.innerHTML = `
-    <div class="crumb">${isB ? `<a href="#b">B · ${esc(TRACKS.B.name)}</a>${p.archived ? ` <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")} (보관)</a>` : ""}` : `<a href="#a">A · 단편문학</a> <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")}</a>`} <span>›</span> ${epLabel(ep)}</div>
+    <div class="crumb">${isB ? `<a href="#b">B · ${esc(TRACKS.B.name)}</a>${p.archived ? ` <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")} (보관)</a>` : ""}` : `<a href="#a">A · ${esc(TRACKS.A.name)}</a> <span>›</span> <a href="#p/${p._id}">${esc(p.title || "")}</a>`} <span>›</span> ${epLabel(ep)}</div>
     <div class="proj-head t-${ep.track}" ${accentStyle(p)}>
       <span class="tbadge big">${epLabel(ep).replace("EP.", "")}</span>
       <div class="ph-main">
@@ -817,7 +811,7 @@ function epWork(ep, p, persona) {
         <div class="muted small" style="margin-top:8px">파일 탭에 끌어다 놓거나, 컴퓨터의 드라이브 폴더에 넣으면 자동으로 정리돼요.</div>
       </div>
       <div class="card">
-        <div class="card-head"><h3>이번 ${ep.track === "B" ? "회" : "편"}</h3>${editBtn("episode", ep._id)}</div>
+        <div class="card-head"><h3>이번 회</h3>${editBtn("episode", ep._id)}</div>
         <dl class="kv">
           ${ep.hook ? `<dt>훅</dt><dd>“${esc(ep.hook)}”</dd>` : ""}
           ${ep.logline ? `<dt>내용</dt><dd>${nl(ep.logline)}</dd>` : ""}
@@ -1036,7 +1030,7 @@ function renderFacet() {
       ${x.posts?.instagram || x.posts?.tiktok || x.views ? `<div class="row small">${x.posts?.instagram ? `<a href="${esc(x.posts.instagram)}" target="_blank" rel="noopener" data-stop>인스타 ↗</a>` : ""}${x.posts?.tiktok ? `<a href="${esc(x.posts.tiktok)}" target="_blank" rel="noopener" data-stop>틱톡 ↗</a>` : ""}${x.views ? `<span class="muted">조회 ${fmt(x.views)} · 좋아요 ${fmt(x.likes)}</span>` : ""}</div>` : ""}
     </div>`;
   view.innerHTML = `
-    <div class="track-hero t-F"><span class="tbadge big">F</span><div><h2>파셋 기록</h2><p class="muted">메인 계정 = 정보성 + 우리 기록용. 트렌디한 감각은 여기서, 문학·초능력 학교 프로젝트를 만드는 과정 자체를 올려요.</p></div>${newBtn("facet", "기록", {}, "primary")}</div>
+    <div class="track-hero t-F"><span class="tbadge big">F</span><div><h2>파셋 기록</h2><p class="muted">메인 계정 = 정보성 + 우리 기록용. 트렌디한 감각은 여기서, La Petite Rose·초능력 학교 프로젝트를 만드는 과정 자체를 올려요.</p></div>${newBtn("facet", "기록", {}, "primary")}</div>
     ${DB.facetError ? `<div class="card banner"><div><b>파셋 기록을 불러오지 못했어요 (${esc(DB.facetError)})</b><div class="muted small">Firebase 콘솔 → Firestore 규칙에 <code>facet</code> 컬렉션 읽기·쓰기 권한을 추가해야 해요.</div></div></div>` : ""}
     ${!hasComingSoon && ed && !DB.facetError ? `<div class="card banner"><div><b>첫 릴스부터 시작해볼까요?</b><div class="muted small">두 사람 사진을 패치워크 시처럼 엮은 커밍순 릴스</div></div>${newBtn("facet", "커밍순 릴스 만들기", { title: "커밍순 릴스 — 패치워크 시", kind: "커밍순·공지", status: "제작중", track: "", memo: "두 사람 사진을 패치워크 시처럼 엮어서 스튜디오 파셋 소개" }, "small")}</div>` : ""}
     <div class="chips" style="margin-bottom:14px">${[["all", "전체"], ...FACET_KINDS.map((x) => [x, x])].map(([v, n]) => `<button class="chip ${k === v ? "on" : ""}" data-fkind="${esc(v)}">${esc(n)}</button>`).join("")}</div>
@@ -1424,7 +1418,7 @@ function renderGuide() {
     <h3>🗂 구조</h3>
     <ul>
       <li><b>F · 파셋 기록</b>: 메인 계정용. 제작기·비하인드·시행착오·정보성 콘텐츠와 커밍순 릴스를 여기서 관리해요.</li>
-      <li><b>A · 단편문학</b> (Jade): 작품 1개 = 작업실 1개. 안에 <b>원작 정리 · 편(1~3) · 캐릭터 · 배경 · 성과</b>.</li>
+      <li><b>A · La Petite Rose</b> (Jade): 「어린왕자」의 장미가 주인공인 AI 숏드라마 시리즈. 안에 <b>원작 정리 · 회차 · 캐릭터 · 배경 · 성과</b>. 기획 자료는 저장소의 <code>docs/la-petite-rose</code>.</li>
       <li><b>B · 3초 · 초능력 학교</b> (Ruby): 5화 시리즈. 인물·배경 시트와 기획·제작 규칙은 시리즈 전체가 같이 써요. 예전 조선 POV는 보관돼 있어요.</li>
       <li>편/회차를 누르면 <b>게시·성과</b> 한 페이지: 게시 상태, 숫자, 릴스 인사이트(평균 시청·끝까지 본 비율·시청 지속률), 이탈 분석과 다음 화 보완점, 접힌 캡션. 체크리스트는 <b>진행</b> 탭. 대본·컷·파일 탭은 내용이 있을 때만 보여요.</li>
       <li>단계는 체크리스트에서 자동으로 계산돼요. '3개 플랫폼 업로드'를 체크하면 게시됨으로 바뀌어요.</li>
@@ -1438,7 +1432,7 @@ function renderGuide() {
 
     <h3>📁 파일은 구글 드라이브 Studio_Facet 폴더에</h3>
     <ul>
-      <li>폴더 구조는 자동으로 만들어져요: <code>Studio_Facet / A La Petite Rose / 1 캐릭터 · 2 배경 · 3 레퍼런스 · 4 원작·자료 · 1편 / 1 대본·콘티 · 2 컷 영상 · 3 편집본 · 4 완성본·썸네일</code></li>
+      <li>폴더 구조는 자동으로 만들어져요: <code>Studio_Facet / A La Petite Rose / 1 캐릭터 · 2 배경 · 3 레퍼런스 · 4 원작·자료 · EP.01 / 1 대본·콘티 · 2 컷 영상 · 3 편집본 · 4 완성본·썸네일</code></li>
       <li><b>대시보드에 올리기</b>: 작품·편의 <b>파일</b> 탭에 끌어다 놓으면 드라이브 해당 폴더로 올라가고 바로 목록에 떠요.</li>
       <li><b>컴퓨터에서 넣기</b>: <b>Google Drive 데스크톱</b> 앱을 깔면 <code>G: 드라이브 › 내 드라이브 › Studio_Facet</code>이 생겨요. 여기에 넣으면 자동으로 올라가고, 대시보드를 열 때 목록이 갱신돼요. 바탕화면 바로가기를 만들어 두면 편해요.</li>
       <li><b>자동 연결</b>: 캐릭터·장소 이름으로 시작하는 사진 → 시트 사진 / 번호로 시작하는 컷 영상 → 컷 표 ▶ / 완성본 폴더의 최신 영상·이미지 → 최종 영상·썸네일</li>
